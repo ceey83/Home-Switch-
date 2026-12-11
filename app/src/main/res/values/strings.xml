@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">HomeSwitch</string>
+    <string name="tagline">Precision Home Control</string>
+    <string name="sign_in_headline">Control every switch in your home</string>
+    <string name="sign_in_subtitle">Sync rooms, smart switches, scenes, and local network webhooks securely across your devices.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="nav_home">Devices</string>
+    <string name="nav_scenes">Scenes</string>
+    <string name="nav_activity">Activity</string>
+    <string name="all_rooms">All Rooms</string>
+    <string name="add_device">Add Device</string>
+    <string name="add_scene">New Scene</string>
+    <string name="master_all_off">All Off</string>
+    <string name="master_all_on">All On</string>
+    <string name="sign_out">Sign out</string>
+</resources>

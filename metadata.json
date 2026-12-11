@@ -1,0 +1,6 @@
+{
+  "name": "HomeSwitch",
+  "description": "Smart home automation controller for switching devices, managing rooms, and running scenes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

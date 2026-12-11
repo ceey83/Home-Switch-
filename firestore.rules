@@ -1,0 +1,201 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidRoomIcon(iconKey) {
+      return iconKey in ['LIVING', 'BEDROOM', 'KITCHEN', 'OFFICE', 'BATHROOM', 'GARAGE', 'OUTDOOR', 'HALLWAY'];
+    }
+
+    function isValidDeviceCategory(category) {
+      return category in ['LIGHT', 'OUTLET', 'FAN', 'THERMOSTAT', 'LOCK', 'BLINDS', 'MEDIA', 'APPLIANCE'];
+    }
+
+    function isValidSceneIcon(iconKey) {
+      return iconKey in ['MORNING', 'NIGHT', 'AWAY', 'MOVIE', 'WORK', 'PARTY'];
+    }
+
+    function isValidWebhookMethod(method) {
+      return method in ['GET', 'POST'];
+    }
+
+    function isValidActionType(actionType) {
+      return actionType in ['SWITCH_ON', 'SWITCH_OFF', 'LEVEL', 'SCENE', 'MASTER'];
+    }
+
+    function isValidWebhookStatus(status) {
+      return status in ['NONE', 'SUCCESS', 'FAILED'];
+    }
+
+    function isValidRoom(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+             data.iconKey is string && isValidRoomIcon(data.iconKey) &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDevice(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 50 &&
+             isValidId(data.roomId) &&
+             data.roomName is string && data.roomName.size() >= 1 && data.roomName.size() <= 40 &&
+             data.category is string && isValidDeviceCategory(data.category) &&
+             data.powerOn is bool &&
+             data.level is int && data.level >= 0 && data.level <= 100 &&
+             data.wattage is int && data.wattage >= 0 && data.wattage <= 10000 &&
+             data.favorite is bool &&
+             data.webhookOnUrl is string && data.webhookOnUrl.size() <= 500 &&
+             data.webhookOffUrl is string && data.webhookOffUrl.size() <= 500 &&
+             data.webhookMethod is string && isValidWebhookMethod(data.webhookMethod) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidScene(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+             data.subtitle is string && data.subtitle.size() <= 80 &&
+             data.iconKey is string && isValidSceneIcon(data.iconKey) &&
+             data.turnOnDeviceIds is list && data.turnOnDeviceIds.size() <= 50 &&
+             (data.turnOnDeviceIds.size() == 0 || data.turnOnDeviceIds[0] is string) &&
+             data.turnOffDeviceIds is list && data.turnOffDeviceIds.size() <= 50 &&
+             (data.turnOffDeviceIds.size() == 0 || data.turnOffDeviceIds[0] is string) &&
+             (!('lastTriggeredAt' in data) || (data.lastTriggeredAt is timestamp && data.lastTriggeredAt <= request.time)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidActivity(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.subtitle is string && data.subtitle.size() <= 120 &&
+             data.actionType is string && isValidActionType(data.actionType) &&
+             data.webhookStatus is string && isValidWebhookStatus(data.webhookStatus) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId}/rooms/{roomId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(roomId);
+      allow delete: if isOwner(userId) && isValidId(roomId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(roomId) &&
+                       incoming().keys().hasAll(['name', 'iconKey', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'iconKey', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                       isValidRoom(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(roomId) &&
+                       isValidRoom(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'iconKey', 'sortOrder', 'updatedAt']);
+    }
+
+    match /users/{userId}/devices/{deviceId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(deviceId);
+      allow delete: if isOwner(userId) && isValidId(deviceId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(deviceId) &&
+                       incoming().keys().hasAll([
+                         'name', 'roomId', 'roomName', 'category', 'powerOn',
+                         'level', 'wattage', 'favorite', 'webhookOnUrl',
+                         'webhookOffUrl', 'webhookMethod', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'name', 'roomId', 'roomName', 'category', 'powerOn',
+                         'level', 'wattage', 'favorite', 'webhookOnUrl',
+                         'webhookOffUrl', 'webhookMethod', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidDevice(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(deviceId) &&
+                       isValidDevice(incoming()) &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action: Toggle device power switch
+                         incoming().diff(existing()).affectedKeys().hasOnly(['powerOn', 'updatedAt']) ||
+                         // Action: Adjust device level / dimmer / thermostat
+                         incoming().diff(existing()).affectedKeys().hasOnly(['level', 'updatedAt']) ||
+                         // Action: Toggle favorite pin
+                         incoming().diff(existing()).affectedKeys().hasOnly(['favorite', 'updatedAt']) ||
+                         // Action: Edit device settings
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'roomId', 'roomName', 'category', 'level',
+                           'wattage', 'favorite', 'webhookOnUrl', 'webhookOffUrl',
+                           'webhookMethod', 'updatedAt'
+                         ])
+                       );
+    }
+
+    match /users/{userId}/scenes/{sceneId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(sceneId);
+      allow delete: if isOwner(userId) && isValidId(sceneId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(sceneId) &&
+                       incoming().keys().hasAll([
+                         'name', 'subtitle', 'iconKey', 'turnOnDeviceIds',
+                         'turnOffDeviceIds', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'name', 'subtitle', 'iconKey', 'turnOnDeviceIds',
+                         'turnOffDeviceIds', 'lastTriggeredAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidScene(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(sceneId) &&
+                       isValidScene(incoming()) &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action: Trigger scene execution
+                         incoming().diff(existing()).affectedKeys().hasOnly(['lastTriggeredAt', 'updatedAt']) ||
+                         // Action: Edit scene configuration
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'subtitle', 'iconKey', 'turnOnDeviceIds',
+                           'turnOffDeviceIds', 'updatedAt'
+                         ])
+                       );
+    }
+
+    match /users/{userId}/activity/{activityId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(activityId);
+      allow delete: if isOwner(userId) && isValidId(activityId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(activityId) &&
+                       incoming().keys().hasAll(['title', 'subtitle', 'actionType', 'webhookStatus', 'createdAt']) &&
+                       incoming().keys().hasOnly(['title', 'subtitle', 'actionType', 'webhookStatus', 'createdAt']) &&
+                       isValidActivity(incoming());
+
+      allow update: if false;
+    }
+  }
+}

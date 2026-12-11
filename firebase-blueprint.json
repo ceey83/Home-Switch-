@@ -1,0 +1,214 @@
+{
+  "entities": {
+    "HomeRoom": {
+      "title": "HomeRoom",
+      "description": "A room or zone inside the user's home that groups smart switches and devices.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Display name of the room (1 to 40 characters)."
+        },
+        "iconKey": {
+          "type": "string",
+          "enum": ["LIVING", "BEDROOM", "KITCHEN", "OFFICE", "BATHROOM", "GARAGE", "OUTDOOR", "HALLWAY"],
+          "description": "Icon identifier representing the room type."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Ordering index for displaying rooms."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the room was created (submitted via FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the room was last updated (submitted via FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["name", "iconKey", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "SmartDevice": {
+      "title": "SmartDevice",
+      "description": "A controllable smart home device or switch belonging to a user and room.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Display name of the smart device (1 to 50 characters)."
+        },
+        "roomId": {
+          "type": "string",
+          "description": "Document ID of the room this device belongs to."
+        },
+        "roomName": {
+          "type": "string",
+          "description": "Denormalized room name for quick display (1 to 40 characters)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["LIGHT", "OUTLET", "FAN", "THERMOSTAT", "LOCK", "BLINDS", "MEDIA", "APPLIANCE"],
+          "description": "Device category determining controls and iconography."
+        },
+        "powerOn": {
+          "type": "boolean",
+          "description": "Current on/off or locked/unlocked switch state."
+        },
+        "level": {
+          "type": "integer",
+          "description": "Device level (0-100 for dimmer/fan/blinds, or target temperature for thermostat)."
+        },
+        "wattage": {
+          "type": "integer",
+          "description": "Nominal wattage draw when powered on (0 to 10000 W)."
+        },
+        "favorite": {
+          "type": "boolean",
+          "description": "Whether the device is pinned to Quick Controls."
+        },
+        "webhookOnUrl": {
+          "type": "string",
+          "description": "Optional HTTP/HTTPS endpoint triggered when switching the device ON."
+        },
+        "webhookOffUrl": {
+          "type": "string",
+          "description": "Optional HTTP/HTTPS endpoint triggered when switching the device OFF."
+        },
+        "webhookMethod": {
+          "type": "string",
+          "enum": ["GET", "POST"],
+          "description": "HTTP method used when dispatching device webhook endpoints."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the device was created (submitted via FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the device was last updated (submitted via FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "name",
+        "roomId",
+        "roomName",
+        "category",
+        "powerOn",
+        "level",
+        "wattage",
+        "favorite",
+        "webhookOnUrl",
+        "webhookOffUrl",
+        "webhookMethod",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AutomationScene": {
+      "title": "AutomationScene",
+      "description": "A one-tap scene that switches multiple home devices ON or OFF together.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Scene title (1 to 40 characters)."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Optional short description of the scene (0 to 80 characters)."
+        },
+        "iconKey": {
+          "type": "string",
+          "enum": ["MORNING", "NIGHT", "AWAY", "MOVIE", "WORK", "PARTY"],
+          "description": "Icon identifier for the scene."
+        },
+        "turnOnDeviceIds": {
+          "type": "array",
+          "description": "Device IDs to switch ON when this scene is triggered (max 50)."
+        },
+        "turnOffDeviceIds": {
+          "type": "array",
+          "description": "Device IDs to switch OFF when this scene is triggered (max 50)."
+        },
+        "lastTriggeredAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp of when the scene was last activated."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the scene was created (submitted via FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the scene was last updated (submitted via FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "name",
+        "subtitle",
+        "iconKey",
+        "turnOnDeviceIds",
+        "turnOffDeviceIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SwitchActivity": {
+      "title": "SwitchActivity",
+      "description": "Audit log entry recording a device toggle, level change, master switch, or scene execution.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Primary summary of the switch action (1 to 80 characters)."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Secondary details such as room name and webhook status (0 to 120 characters)."
+        },
+        "actionType": {
+          "type": "string",
+          "enum": ["SWITCH_ON", "SWITCH_OFF", "LEVEL", "SCENE", "MASTER"],
+          "description": "Categorization of the automation event."
+        },
+        "webhookStatus": {
+          "type": "string",
+          "enum": ["NONE", "SUCCESS", "FAILED"],
+          "description": "Outcome of any associated HTTP webhook request."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the event (submitted via FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["title", "subtitle", "actionType", "webhookStatus", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/HomeRoom" },
+      "description": "User-owned home rooms for organizing smart devices."
+    },
+    "/users/{userId}/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/SmartDevice" },
+      "description": "User-owned smart home devices and switches."
+    },
+    "/users/{userId}/scenes/{sceneId}": {
+      "schema": { "$ref": "#/entities/AutomationScene" },
+      "description": "User-owned one-tap multi-device automation scenes."
+    },
+    "/users/{userId}/activity/{activityId}": {
+      "schema": { "$ref": "#/entities/SwitchActivity" },
+      "description": "User-owned switch and automation activity log."
+    }
+  }
+}
